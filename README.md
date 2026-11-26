@@ -12,9 +12,9 @@ runs into the site's data, and that data.
 
 | path | what it is |
 |---|---|
-| `website/src/pages/` | Five pages: home, Concepts, Theory, Running, Examples. |
+| `website/src/pages/` | Six pages: home, Concepts, Theory, Running, Examples, Japan. |
 | `website/src/content/` | The prose of Concepts, Theory and Running, MDX with KaTeX. |
-| `website/src/viz/` | `payload.ts` (loading, and the one sum the page does), `scene.ts` (sheets in a 3-D scene), `view.ts` (a model at a time), `timeline.ts` (the clock and its slider, shared by every moving figure), `profile.ts` (the profile chart), `weights.ts` (the Theory page's figure), `controls.ts`, `hero.ts`. |
+| `website/src/viz/` | `payload.ts` (loading, and the one sum the page does), `scene.ts` (sheets in a 3-D scene), `view.ts` (a model at a time), `timeline.ts` (the clock and its slider, shared by every moving figure), `profile.ts` (the profile chart), `weights.ts` (the Theory page's figure), `controls.ts`, `hero.ts`; `japan.ts` (the Japan page: one model through calendar time, a table per rheology) with `places.ts` (the ground at a place) and `colourbar.ts`. |
 | `website/src/styles/main.css` | Shared with the mbem and kes sites; the additions at the end are this site's. |
 | `website/scripts/make_payload.py` | Stored mbem runs to `website/public/data/`. |
 | `website/public/data/` | The payload: per model a JSON, meshes, modes and a profile. |
@@ -60,6 +60,15 @@ The page multiplies one row into the modes. The functions that make both are
 `mbem.webexport.encode_modes` and `time_tables`; they live in mbem so that
 its gates check them (`verify_volume`, clause i), and this repository's script
 only names the studies and writes the schema `payload.ts` reads.
+
+The Japan page's files (`japan.*`) are not made by `make_payload.py`. They
+come from a model of every earthquake of magnitude 7 and above around Japan
+since 1990, solved with mbem on a grid of mantle shear moduli by scripts
+that are not in a repository yet. Its exporter writes the same kinds of
+array: nodes, triangles, modes, and tables with one row per calendar date.
+A rheology is one such table, and the earthquakes' own displacements are a
+second set of modes with a row an earthquake, which the page adds as each
+one happens.
 
 ## Conventions
 

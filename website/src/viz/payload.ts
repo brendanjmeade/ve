@@ -32,7 +32,9 @@ export interface SheetEntry {
 }
 
 export interface Quantity {
-  axis: "time" | "phase";
+  /** "time" is log-spaced after its first row (t = 0), "phase" a fraction
+   *  of a cycle, "year" a calendar date: the last two are linear in the row. */
+  axis: "time" | "phase" | "year";
   at: number[];
   label: string;
   unit: string;
@@ -117,6 +119,9 @@ export class Payload {
   }
 
   profile(m: Model): Promise<Profile> { return this.json(m.profile); }
+
+  /** A document that is not one of the manifest's models (the Japan page's). */
+  doc<T>(file: string): Promise<T> { return this.json(file); }
 
   private buffer(ref: ArrayRef): Promise<ArrayBuffer> {
     let hit = this.buffers.get(ref.file);

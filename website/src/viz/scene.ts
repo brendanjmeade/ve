@@ -131,6 +131,18 @@ export class Sheet {
     u.uLo.value = s.lo; u.uHi.value = s.hi; u.uLog.value = s.log;
   }
 
+  /** Draw the sheet a hair behind where it is in depth, so lines that lie
+   *  ON it (a coastline on the free surface) are not half hidden by it. */
+  setUnder(on: boolean) {
+    this.mat.polygonOffset = on;
+    this.mat.polygonOffsetFactor = this.mat.polygonOffsetUnits = on ? 1 : 0;
+    this.mat.needsUpdate = true;
+  }
+
+  /** How much a face turned from the light is darkened, 0 to 1. A sheet
+   *  that is all one colour is read by this alone. */
+  setShade(v: number) { this.mat.uniforms.uShade.value = v; }
+
   /** No colour: the sheet has nothing of the quantity being shown. */
   setPlain(on: boolean) { this.mat.uniforms.uPlain.value = on; }
 
@@ -222,12 +234,21 @@ export class SheetScene {
   }
 
   /** Line segments, as `[[[x, y, z], [x, y, z]], ...]`. */
-  addLines(segments: number[][][], color: number) {
+  addLines(segments: number[][][], color: number): LineSegments {
     const pos: number[] = [];
     for (const [a, b] of segments) pos.push(...a, ...b);
+    return this.addSegments(pos, color);
+  }
+
+  /** Line segments as their end points in a row, six numbers a segment.
+   *  What is returned can be shown and hidden (`visible`); `clear` takes it
+   *  away with the rest. */
+  addSegments(ends: ArrayLike<number>, color: number): LineSegments {
     const g = new BufferGeometry();
-    g.setAttribute("position", new Float32BufferAttribute(pos, 3));
-    this.overlays.add(new LineSegments(g, new LineBasicMaterial({ color })));
+    g.setAttribute("position", new Float32BufferAttribute(ends, 3));
+    const lines = new LineSegments(g, new LineBasicMaterial({ color }));
+    this.overlays.add(lines);
+    return lines;
   }
 
   /** The box the model is cut from, drawn down to `depth` km (the walls go

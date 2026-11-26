@@ -7,10 +7,10 @@
 // every element marked `data-timeline` gets a slider on it, so the scene and
 // the profile each carry one and move together.
 
-import { cssGradient } from "./colormaps";
+import { bar } from "./colourbar";
 import { fmt, Payload, type Model, type Quantity } from "./payload";
 import { ProfilePanel } from "./profile";
-import { SheetScene, type Scale } from "./scene";
+import { SheetScene } from "./scene";
 import { Clock, Timeline, when } from "./timeline";
 import { ModelView, type Choice } from "./view";
 
@@ -127,28 +127,6 @@ export async function startViewer(root: HTMLElement, baseUrl: string) {
       sheet?.setClip(cut && name !== "section" ? [0, 1, 0] : null, 0);
     }
     scene.render();
-  }
-
-  // --- colour bars --------------------------------------------------------
-  // Rebuilt when what they say changes, not on every frame of the clock.
-  const drawn = new WeakMap<HTMLElement, string>();
-  function bar(host: HTMLElement, s: Scale, label: string) {
-    const sig = `${s.map}|${s.lo}|${s.hi}|${label}`;
-    if (drawn.get(host) === sig) return;
-    drawn.set(host, sig);
-    host.textContent = "";
-    const strip = document.createElement("div");
-    strip.className = "strip";
-    strip.style.background = cssGradient(s.map);
-    const ends = document.createElement("div");
-    ends.className = "ends";
-    for (const [text, cls] of [[fmt(s.lo), ""], [label, "mid"], [fmt(s.hi), ""]]) {
-      const e = document.createElement("span");
-      e.textContent = text;
-      if (cls) e.className = cls;
-      ends.append(e);
-    }
-    host.append(strip, ends);
   }
 
   function apply() {

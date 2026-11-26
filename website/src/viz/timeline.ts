@@ -13,9 +13,20 @@
 
 import { axisAt, fmt, type Quantity } from "./payload";
 
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July",
+                "August", "September", "October", "November", "December"];
+
+/** A calendar year with a fraction, as a month and a year. */
+export function monthOf(year: number): string {
+  const y = Math.floor(year + 1e-9);
+  const m = Math.min(11, Math.floor((year - y) * 12 + 1e-6));
+  return `${MONTHS[m]} ${y}`;
+}
+
 /** The time of a fractional row, in words. */
 export function when(q: Quantity, pos: number): string {
   const v = axisAt(q, pos);
+  if (q.axis === "year") return monthOf(v);
   if (q.axis === "phase") {
     return `${(100 * v).toFixed(0)} % of the cycle, ` +
            `${fmt(v * (q.period ?? 1))} τ after the last earthquake`;
@@ -123,6 +134,15 @@ export class Clock {
 function marks(q: Quantity): [number, string][] {
   const top = q.at.length - 1;
   const out: [number, string][] = [];
+  if (q.axis === "year") {
+    // decades named, the fives between them ticked, and the last date
+    const first = q.at[0], last = q.at[top];
+    for (let y = Math.ceil(first / 5 - 1e-9) * 5; y < last - 2; y += 5) {
+      out.push([posOf(q, y) / top, y % 10 === 0 ? String(y) : ""]);
+    }
+    out.push([1, String(Number(last.toFixed(1)))]);
+    return out;
+  }
   if (q.axis === "phase") {
     for (const v of [0, 0.25, 0.5, 0.75, 1]) {
       out.push([posOf(q, v) / top, `${100 * v}${v === 1 ? " %" : ""}`]);
@@ -198,7 +218,8 @@ export class Timeline {
       this.button.disabled = this.range.disabled = false;
       this.range.max = String(c.top);
       this.range.setAttribute("aria-label", q.axis === "phase"
-        ? "time through the cycle" : "time since the earthquake");
+        ? "time through the cycle"
+        : q.axis === "year" ? "calendar date" : "time since the earthquake");
       this.ticks.textContent = "";
       for (const [f, label] of marks(q)) {
         const m = document.createElement("span");

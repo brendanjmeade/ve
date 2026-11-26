@@ -1,0 +1,107 @@
+---
+import Base from "../layouts/Base.astro";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Base
+  title="ve — Japan"
+  description="The mantle's relaxation after every earthquake of magnitude 7 and above around Japan since 1990, in a boundary element model with the Pacific and Philippine Sea slabs and a Burgers mantle, moved through calendar time."
+  current="japan"
+>
+  <Fragment slot="sidebar">
+    <h1>Japan<span class="sub">1990 to 2026: the mantle after 48 earthquakes</span></h1>
+    <p>
+      Every earthquake of magnitude 7 and above around Japan since 1990, in
+      one model: an elastic plate with the Pacific slab and the shallow
+      Philippine Sea slab in it, over a mantle that relaxes. What is drawn
+      is what that relaxation has added to the displacement, date by date.
+    </p>
+    <div data-facts class="facts"></div>
+    <div class="note">
+      <b>The mantle</b> is one Burgers body: a transient (a Kelvin element,
+      with its own relaxation time) in series with steady flow (a Maxwell
+      element). Times are relaxation times in years; a transient
+      &ldquo;twice the size&rdquo; has a Kelvin spring half as stiff. With
+      the first choice nine tenths of what the 2011 earthquake adds at
+      Sendai in fifteen years is there after seven.
+    </div>
+  </Fragment>
+
+  <div id="japan" class="viewer">
+    <div class="panel">
+      <label><span>Show</span><span data-ctl="quantity"></span></label>
+      <label><span>Colour by</span><span data-ctl="scalar"></span></label>
+      <label><span>Mantle</span><span data-ctl="body"></span></label>
+    </div>
+    <div
+      data-canvas
+      class="stage"
+      aria-label="A block of the earth under Japan, 2200 km square and 350 km deep, seen from the south-east: the free surface with the coastline, the base of the plate and the faces of the subducting Pacific slab under it, coloured by how far each point has moved, and the ruptures of the earthquakes outlined"
+    ></div>
+    <div data-timeline></div>
+    <div data-bar class="bar"></div>
+    <div class="panel">
+      <span data-sheets class="sheets"></span>
+      <label><input data-ruptures type="checkbox" checked /><span>ruptures</span></label>
+      <label><input data-elements type="checkbox" /><span>elements</span></label>
+    </div>
+    <p data-latest class="status"></p>
+    <p data-status class="status">loading&hellip;</p>
+
+    <h2>At a place</h2>
+    <div class="panel">
+      <label><span>Place</span><span data-ctl="place"></span></label>
+    </div>
+    <div data-timeline></div>
+    <div data-places class="profile places"></div>
+  </div>
+
+  <p class="cap">
+    <b>The slider is the calendar.</b> Drag it, or press play, to move every
+    sheet and the three charts from 1990 to late 2026; the two sliders are
+    one clock, and a press on a chart sets it. <b>Pink</b> outlines the
+    rupture of each earthquake that has happened by the date shown, drawn
+    through the ground over it (those deeper than the block, or outside it,
+    are in the model and not in the picture). The black line is the coast, the ringed points are the places
+    the charts can show. The block is 2200&nbsp;km square and 350&nbsp;km
+    deep, drawn to scale: nothing is exaggerated, and the motion is in the
+    colour alone. The colour scale is fixed across time and across the
+    choices of mantle, so a paler picture is a smaller motion; the
+    velocity&rsquo;s scale is that of 2016, and the months after the 2011
+    earthquake run off its end. Take the free surface away to see the
+    plate&rsquo;s base, and that too to see the slab&rsquo;s faces going
+    down under the islands; they carry the same quantity, and their rims are
+    drawn in grey. <b>With the earthquakes&rsquo; own
+    displacement</b> adds each earthquake&rsquo;s step on its date, metres
+    where the relaxation is centimetres. Each sheet is drawn through its
+    elements&rsquo; values averaged to the nodes. The first five weeks after an
+    earthquake lie before the first time its relaxation was fitted for, and
+    the picture there is the fit carried back.
+  </p>
+  <p class="cap">
+    <b>What is not in it.</b> Afterslip. A mantle that differs from place to
+    place. Moduli that change with depth, and the earth&rsquo;s curvature.
+    The slabs&rsquo; upper faces are USGS Slab1.0 and each slab has one
+    thickness; the Pacific slab stops at 300&nbsp;km and the Philippine Sea
+    slab at 80. Nothing was adjusted to geodetic data: this is one process
+    computed forward, not a fit, and where the ground was measured it also
+    felt afterslip, which is not here.
+  </p>
+  <p class="cap">
+    <b>How far to trust it.</b> On elements half again as large the
+    relaxation by late 2026 differs over Tohoku&rsquo;s land by 0.3&nbsp;cm
+    rms of 31 horizontally and 0.2 of 15 vertically. The 2011
+    earthquake&rsquo;s own displacement on land is within 0.6&nbsp;% of the
+    exact half-space solution of the same slip model horizontally and
+    3&nbsp;% vertically. The slab matters: the same slip in a flat plate over
+    the same mantle moves the Pacific coast up where this model moves it
+    down, and a slab 70&nbsp;km thick instead of 95 changes the vertical
+    over Tohoku by a fifth. See <a href={`${base}concepts/`}>Concepts</a> and
+    <a href={`${base}theory/`}>Theory</a> for how a handful of elastic
+    solves become every time.
+  </p>
+
+  <script>
+    import { startJapan } from "../viz/japan";
+    startJapan(document.getElementById("japan")!, import.meta.env.BASE_URL);
+  </script>
+</Base>

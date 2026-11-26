@@ -254,6 +254,9 @@ button:disabled { opacity: .5; cursor: default; }
 
 .note p:last-child { margin-bottom: 0; }
 
+/* Three charts across (the Japan page's east, north and up at a place). */
+.profile.places .charts svg { flex: 1 1 200px; }
+
 /* Tables in prose (Theory). A table wider than the column scrolls inside
    itself, as a displayed equation does. */
 .main table {
