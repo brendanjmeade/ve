@@ -30,6 +30,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     <div class="panel">
       <label><span>Show</span><span data-ctl="quantity"></span></label>
       <label><span>Colour by</span><span data-ctl="scalar"></span></label>
+      <label><span>Scale</span><span data-ctl="scale"></span></label>
       <label><span>Mantle</span><span data-ctl="body"></span></label>
     </div>
     <div
@@ -64,9 +65,15 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     are in the model and not in the picture). The black line is the coast, the ringed points are the places
     the charts can show. The block is 2200&nbsp;km square and 350&nbsp;km
     deep, drawn to scale: nothing is exaggerated, and the motion is in the
-    colour alone. The colour scale is fixed across time and across the
-    choices of mantle, so a paler picture is a smaller motion; the
-    velocity&rsquo;s scale is that of 2016, and the months after the 2011
+    colour alone. <b>The colour scale is logarithmic</b> unless you choose
+    otherwise: every factor of ten takes the same length of the bar, from
+    0.1&nbsp;cm (white below it) to 100&nbsp;cm, so the smaller earthquakes
+    are seen beside the 2011 one, whose relaxation is a hundred times
+    theirs. It is fixed across time and across the choices of mantle. The
+    palest tints are near what the model resolves: on two meshes it differs
+    by 0.02 to 0.05&nbsp;cm rms away from Tohoku. On the linear scale sizes
+    are as they are and the 2011 earthquake is nearly all there is; the
+    velocity&rsquo;s linear scale is that of 2016, and the months after that
     earthquake run off its end. Take the free surface away to see the
     plate&rsquo;s base, and that too to see the slab&rsquo;s faces going
     down under the islands; they carry the same quantity, and their rims are

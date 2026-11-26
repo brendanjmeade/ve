@@ -68,7 +68,11 @@ that are not in a repository yet. Its exporter writes the same kinds of
 array: nodes, triangles, modes, and tables with one row per calendar date.
 A rheology is one such table, and the earthquakes' own displacements are a
 second set of modes with a row an earthquake, which the page adds as each
-one happens.
+one happens. Its colour scale is logarithmic unless the visitor asks for a
+linear one, because one earthquake's relaxation is a hundred times any
+other's: so each quantity has its own modes, kept until what is dropped is
+under a quarter of the scale's FLOOR (0.1 cm for a displacement), not of
+its top.
 
 ## Conventions
 

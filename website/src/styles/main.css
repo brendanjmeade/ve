@@ -216,6 +216,25 @@ button:disabled { opacity: .5; cursor: default; }
   color: var(--fg-dim); margin-top: 3px; font-variant-numeric: tabular-nums;
 }
 .viewer .bar .ends .mid { color: var(--fg-faint); text-align: center; }
+/* A scale with marks of its own (a logarithmic one): a tick and a number at
+   each, the end ones kept inside the strip's ends. */
+.viewer .bar .marks {
+  position: relative; height: 22px; font-size: 12px; color: var(--fg-dim);
+  font-variant-numeric: tabular-nums;
+}
+.viewer .bar .marks span {
+  position: absolute; top: 0; padding-top: 6px; transform: translateX(-50%);
+  white-space: nowrap; line-height: 1.2;
+}
+.viewer .bar .marks span::before {
+  content: ""; position: absolute; left: 50%; top: 0; height: 4px;
+  border-left: 1px solid var(--fg-faint);
+}
+.viewer .bar .marks span.first { transform: none; }
+.viewer .bar .marks span.first::before { left: 0; }
+.viewer .bar .marks span.last { transform: translateX(-100%); }
+.viewer .bar .marks span.last::before { left: auto; right: 0; }
+.viewer .bar .what { font-size: 12px; color: var(--fg-faint); text-align: center; }
 .viewer .status { font-size: 12px; color: var(--fg-faint); margin: 6px 0 0; overflow-wrap: anywhere; }
 .viewer h2 { margin-top: 30px; border-top: 1px solid var(--rule); padding-top: 24px; }
 

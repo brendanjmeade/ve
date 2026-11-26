@@ -2,7 +2,11 @@
 //
 // What arrives is what the other models' sheets arrive as -- nodes,
 // triangles, orthonormal modes, and tables with one row per time -- with
-// three differences. A row is a calendar date. A table belongs to a
+// four differences. The colour scale is logarithmic unless the visitor
+// asks otherwise: one earthquake's relaxation is a hundred times any
+// other's, and on a linear scale it is all there is to see. So the modes
+// are held to the scale's FLOOR, not to its top, and each quantity has its
+// own. A row is a calendar date. A table belongs to a
 // rheology, because this model was solved on a grid of mantle moduli and
 // the rheology was chosen afterwards: changing it here fetches another
 // table and no other array. And the earthquakes' own displacements are a
@@ -28,12 +32,18 @@ interface SheetDoc {
   triangles: number;
   elements: number;
   mesh: { nodes: ArrayRef; triangles: ArrayRef };
-  u: ModesRef;
+  /** The modes of each tabulated quantity. */
+  fields: Record<string, ModesRef>;
   co: ModesRef & { rows: ArrayRef };
 }
 
 interface QuantityDoc {
-  key: string; label: string; unit: string; range: Record<string, number>;
+  key: string; label: string; unit: string;
+  /** The limits of a linear colour scale, by scalar. */
+  range: Record<string, number>;
+  /** A logarithmic one runs from `floor` to `top[scalar]`, a power of ten. */
+  floor: number;
+  top: Record<string, number>;
 }
 
 interface BodyDoc {
@@ -72,9 +82,14 @@ interface Held {
   doc: SheetDoc;
   sheet: Sheet;
   rim: LineSegments | null;
-  modes: Float32Array;
+  fields: Map<string, Float32Array>;
   at: Float32Array;
   co?: { modes: Float32Array; rows: Float32Array; at: Float32Array };
+}
+
+/** A number on a colour bar: whole, with its thousands apart. */
+function plain(v: number): string {
+  return Number(v.toPrecision(2)).toLocaleString("en-US").replace("-", "−");
 }
 
 const SCALARS: { key: "x" | "y" | "z" | "mag"; label: string; signed: boolean }[] = [
@@ -141,7 +156,7 @@ export async function startJapan(root: HTMLElement, baseUrl: string) {
   chart.onPick = (pos) => { clock.pause(); clock.set(pos); };
 
   const choice = { quantity: doc.quantities[0].key, scalar: "z", body: doc.bodies[0].key,
-                   place: Math.max(doc.sites.names.indexOf("Sendai"), 0) };
+                   scale: "log", place: Math.max(doc.sites.names.indexOf("Sendai"), 0) };
   const rowsOf = new Map<string, Float32Array>();
   const nRows = doc.axis.at.length;
   const held: Held[] = [];
@@ -155,7 +170,8 @@ export async function startJapan(root: HTMLElement, baseUrl: string) {
     ...names.map(async (name) => {
       const sh = doc.sheets[name];
       const [nodes, tris, modes] = await Promise.all([
-        payload.f32(sh.mesh.nodes), payload.u32(sh.mesh.triangles), payload.f32(sh.u),
+        payload.f32(sh.mesh.nodes), payload.u32(sh.mesh.triangles),
+        payload.f32(sh.fields[choice.quantity]),
       ]);
       return { name, sh, nodes, tris, modes };
     }),
@@ -167,7 +183,8 @@ export async function startJapan(root: HTMLElement, baseUrl: string) {
     // at depth is mostly one colour, and is read by its shading and its rim
     if (name === "top") sheet.setUnder(true);
     else sheet.setShade(0.5);
-    held.push({ name, doc: sh, sheet, rim: null, modes, at: new Float32Array(3 * sh.nodes) });
+    held.push({ name, doc: sh, sheet, rim: null, fields: new Map([[choice.quantity, modes]]),
+                at: new Float32Array(3 * sh.nodes) });
     shown[name] = true;
   }
   scene.frame(doc.box.lo, doc.box.hi, doc.view_depth);
@@ -224,11 +241,14 @@ export async function startJapan(root: HTMLElement, baseUrl: string) {
   select("quantity", doc.quantities.map((x) => [x.key, x.label]), choice.quantity,
          (v) => busy(async () => {
            if (v === "total") await needSteps();
+           await needField(v === "total" ? "post" : v);
            choice.quantity = v;
            series(); draw();
          }));
   select("scalar", SCALARS.map((s) => [s.key, s.label]), choice.scalar,
          (v) => { choice.scalar = v; draw(); });
+  select("scale", [["log", "logarithmic"], ["linear", "linear"]], choice.scale,
+         (v) => { choice.scale = v; draw(); });
   select("body", doc.bodies.map((b) => [b.key, b.label]), choice.body,
          (v) => busy(async () => {
            const body = doc.bodies.find((b) => b.key === v)!;
@@ -255,6 +275,13 @@ export async function startJapan(root: HTMLElement, baseUrl: string) {
   const rupIn = q<HTMLInputElement>("[data-ruptures]");
   rupIn.addEventListener("change", () => { outlines = rupIn.checked; draw(); });
 
+  /** A quantity's modes, fetched when it is first chosen. */
+  async function needField(key: string) {
+    await Promise.all(held.map(async (h) => {
+      if (!h.fields.has(key)) h.fields.set(key, await payload.f32(h.doc.fields[key]));
+    }));
+  }
+
   /** The earthquakes' own steps: megabytes nobody may ask for, fetched when
    *  the quantity that needs them is first chosen. */
   async function needSteps() {
@@ -275,11 +302,42 @@ export async function startJapan(root: HTMLElement, baseUrl: string) {
     return doc.axis.at[i] + f * (doc.axis.at[i + 1] - doc.axis.at[i]);
   };
 
-  function scale(): Scale {
-    const hi = quantity().range[choice.scalar] || 1;
-    const def = SCALARS.find((s) => s.key === choice.scalar)!;
-    return def.signed ? { lo: -hi, hi, log: false, map: "rdbu_r" }
-                      : { lo: 0, hi, log: false, map: "viridis" };
+  const signed = () => SCALARS.find((s) => s.key === choice.scalar)!.signed;
+
+  /** The colour scale, and for a logarithmic one how a value gets onto it.
+   *  A signed value keeps its sign and its size goes to the fraction of the
+   *  way, in decades, from the floor to the top; below the floor it is 0,
+   *  the middle of the map. So what reaches the sheet is in -1..1 (or 0..1)
+   *  and the shader's scale stays linear. */
+  function scale(): { scale: Scale; onto: ((v: number) => number) | null;
+                      marks: [number, string][] | null } {
+    const qn = quantity(), two = signed();
+    if (choice.scale !== "log") {
+      const hi = qn.range[choice.scalar] || 1;
+      return { onto: null, marks: null,
+               scale: two ? { lo: -hi, hi, log: false, map: "rdbu_r" }
+                          : { lo: 0, hi, log: false, map: "viridis" } };
+    }
+    const floor = qn.floor, top = qn.top[choice.scalar];
+    const decades = Math.round(Math.log10(top / floor));
+    const onto = (v: number) => {
+      const a = Math.abs(v);
+      if (a <= floor) return 0;
+      return Math.sign(v) * Math.min(Math.log10(a / floor) / decades, 1);
+    };
+    // every decade ticked; named where there is room for it
+    const marks: [number, string][] = [];
+    const every = decades > 3 ? 2 : 1;
+    for (let k = two ? -decades : 0; k <= decades; k++) {
+      const size = floor * 10 ** Math.abs(k);
+      const named = (decades - Math.abs(k)) % every === 0;
+      const text = !named ? "" : k === 0 && two ? `±${plain(size)}`
+        : plain(k < 0 ? -size : size);
+      marks.push([two ? 0.5 + 0.5 * k / decades : k / decades, text]);
+    }
+    return { onto, marks,
+             scale: two ? { lo: -1, hi: 1, log: false, map: "rdbu_r" }
+                        : { lo: 0, hi: 1, log: false, map: "viridis" } };
   }
 
   function draw() {
@@ -288,13 +346,15 @@ export async function startJapan(root: HTMLElement, baseUrl: string) {
     const year = yearAt(pos);
     const rows = rowsOf.get(choice.body)!;
     const total = choice.quantity === "total";
-    const s = scale();
+    const { scale: s, onto, marks } = scale();
     const comp = { x: 0, y: 1, z: 2 }[choice.scalar as "x" | "y" | "z"];
     for (const h of held) {
-      const r = h.doc.u.modes, o = doc.layout[h.name][table()] + i * r;
+      const modes = h.fields.get(table());
+      if (!modes) continue;                // still on its way
+      const r = h.doc.fields[table()].modes, o = doc.layout[h.name][table()] + i * r;
       const row = new Float64Array(r);
       for (let k = 0; k < r; k++) row[k] = rows[o + k] + f * (rows[o + r + k] - rows[o + k]);
-      const a = combine(h.modes, row, h.at);
+      const a = combine(modes, row, h.at);
       if (total && h.co) {
         const rc = h.doc.co.modes, step = new Float64Array(rc);
         doc.events.forEach((ev, e) => {
@@ -312,6 +372,7 @@ export async function startJapan(root: HTMLElement, baseUrl: string) {
       } else {
         for (let n = 0, j = comp; n < value.length; n++, j += 3) value[n] = a[j];
       }
+      if (onto) for (let n = 0; n < value.length; n++) value[n] = onto(value[n]);
       h.sheet.setScale(s);
       h.sheet.touch();
     }
@@ -325,7 +386,8 @@ export async function startJapan(root: HTMLElement, baseUrl: string) {
 
     const def = SCALARS.find((x) => x.key === choice.scalar)!;
     const qn = quantity();
-    bar(q<HTMLElement>("[data-bar]"), s, `${def.label}: ${qn.label} (${qn.unit})`);
+    bar(q<HTMLElement>("[data-bar]"), s,
+        `${def.label}: ${qn.label} (${qn.unit})` + (marks ? ", logarithmic" : ""), marks);
     latest.textContent = last
       ? `${count} of ${doc.events.length} earthquakes so far; the latest ${last.date}, ` +
         `M ${last.mag.toFixed(1)}, ${last.place}.`
